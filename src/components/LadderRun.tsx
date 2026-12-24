@@ -39,11 +39,13 @@ const WASH_SECS = 20;
 export function LadderRun({
   levels,
   onDone,
+  onComplete,
   onClose,
 }: {
   /** Level attempts before handing back (daily session); Infinity for free practice. */
   levels: number;
   onDone: (r: Result) => void;
+  onComplete?: (r: Result) => void;
   onClose: () => void;
 }) {
   const ladder = useStore((s) => s.ladder);
@@ -85,6 +87,7 @@ export function LadderRun({
     setOutcome({ acc, rt, ...res });
     setAttempts((a) => a + 1);
     setHeard(false);
+    if (attempts + 1 >= levels) onComplete?.({ ...totals.current });
     setPhase("result");
   };
 
