@@ -20,11 +20,12 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
   const [total, setTotal] = useState<Result>({ n: 0, c: 0 });
   const startedAt = useRef(0);
   const finishedStep = useRef<string | null>(null);
+  const sessionDay = useRef(dayKey());
 
   // Pin today's plan the moment it starts.
   useEffect(() => {
     startedAt.current = Date.now();
-    if (daily) update((s) => void ((s.days[dayKey()] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 }).plan ??= steps));
+    if (daily) update((s) => void ((s.days[sessionDay.current] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 }).plan ??= steps));
   }, [daily, steps]);
 
   const finished = (r: Result) => {
@@ -36,7 +37,7 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
     startedAt.current = Date.now();
     const last = idx + 1 >= steps.length;
     update((s) => {
-      const day = (s.days[dayKey()] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 });
+      const day = (s.days[sessionDay.current] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 });
       day.secs += secs;
       if (daily) {
         day.step = idx + 1;

@@ -14,8 +14,21 @@ import { Wheel } from "./Wheel";
 
 export function Today({ onStart }: { onStart: (steps: Step[], daily: boolean) => void }) {
   const s = useStore((x) => x);
-  const steps = useMemo(() => plan(s), [s]);
-  const day = s.days[dayKey()];
+  const [today, setToday] = useState(dayKey);
+  useEffect(() => {
+    const refresh = () => {
+      const current = dayKey();
+      setToday((previous) => previous === current ? previous : current);
+    };
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  const steps = useMemo(() => plan(s, today), [s, today]);
+  const day = s.days[today];
   const done = day?.done ?? false;
   const at = day?.step ?? 0;
   const n = streak(s.days);
