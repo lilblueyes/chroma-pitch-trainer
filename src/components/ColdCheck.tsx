@@ -50,6 +50,11 @@ export function ColdCheck({
             {score.c} of {score.n} from memory
           </div>
           {ladder.stage < 12 && (
+            <div className="text-[15px] text-muted tabular-nums">
+              Memory checks: {Math.min(score.passes, COLD_STREAK)} of {COLD_STREAK}
+            </div>
+          )}
+          {ladder.stage < 12 && (
             <div className="mt-4 max-w-[280px] text-[22px] font-semibold">
               {score.opened !== undefined
                 ? `New pitch: ${pcName(score.opened, naming)}`
@@ -122,7 +127,7 @@ export function ColdCheck({
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
         <div className="text-[34px] font-bold tracking-tight">From memory</div>
         <p className="max-w-[290px] text-[17px] leading-snug text-muted">
-          No notes to hear first. Name each one, or tap Other if it isn&apos;t one of yours. You&apos;ll hear the ones you missed at the end.
+          This is the first listening of your day. No notes to hear first: name each one, or tap Other. You&apos;ll hear misses at the end. Score {Math.round(COLD_PASS * 100)}% on two daily checks to unlock the next pitch.
         </p>
       </div>
       <div className="px-5 pb-6">
