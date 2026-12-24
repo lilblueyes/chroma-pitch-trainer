@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "samples": "node scripts/samples.mts"
+    "samples": "node scripts/samples.mts",
+    "test": "node --import ./test/register.mjs --test test/*.test.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",

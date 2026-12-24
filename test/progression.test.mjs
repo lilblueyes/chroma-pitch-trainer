@@ -1,0 +1,60 @@
+ import test from "node:test";
+ import assert from "node:assert/strict";
+import { advance, coldPasses, held, logCold, ORDER, LEVELS, COLD_STREAK } from "../src/lib/ladder.ts";
+
+const ladder = (overrides = {}) => ({
+  stage: 1,
+  level: 0,
+  fails: 0,
+  sinceSpot: 0,
+  finalPasses: 0,
+  log: [],
+  cold: [],
+  ...overrides,
+});
+
+test("level thresholds pass at the configured score and fail below it", () => {
+  const state = ladder();
+  assert.equal(advance(state, LEVELS[0].pass, 800).pass, true);
+  assert.equal(state.level, 1);
+  const failed = ladder();
+  assert.equal(advance(failed, LEVELS[0].pass - 0.01, 800).pass, false);
+  assert.equal(failed.level, 0);
+  assert.equal(failed.fails, 1);
+});
+
+test("a strong early score jumps to the first 90 percent level", () => {
+  const state = ladder();
+  assert.equal(advance(state, 0.9, 800).jumped, true);
+  assert.equal(state.level, 5);
+});
+
+test("a pitch stays locked until the final level and two qualifying memory checks", () => {
+  const state = ladder({ level: LEVELS.length - 1 });
+  const result = advance(state, 0.95, 800);
+  assert.equal(result.held, true);
+  assert.equal(state.stage, 1);
+  assert.equal(held(state), true);
+  assert.deepEqual(logCold(state, "2026-01-01", 10, 12), { passes: 1 });
+  assert.equal(coldPasses(state), 1);
+  const opened = logCold(state, "2026-01-02", 10, 12);
+  assert.deepEqual(opened, { passes: COLD_STREAK, opened: ORDER[1] });
+  assert.equal(state.stage, 2);
+  assert.equal(state.level, 0);
+});
+
+test("a failed memory check resets the consecutive pass count", () => {
+  const state = ladder({ cold: [{ day: "2026-01-01", s: 1, c: 10, n: 12 }] });
+  logCold(state, "2026-01-02", 9, 12);
+  assert.equal(coldPasses(state), 0);
+  logCold(state, "2026-01-03", 10, 12);
+  assert.equal(coldPasses(state), 1);
+});
+
+test("a day can replace its check without counting it twice", () => {
+  const state = ladder();
+  logCold(state, "2026-01-01", 10, 12);
+  logCold(state, "2026-01-01", 11, 12);
+  assert.equal(state.cold.length, 1);
+  assert.equal(coldPasses(state), 1);
+});
