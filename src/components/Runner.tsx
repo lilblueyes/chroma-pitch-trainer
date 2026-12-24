@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { Step } from "@/lib/daily";
+import { resumeIndex, type Step } from "@/lib/daily";
 import { syncReminder } from "@/lib/reminder";
 import { dayKey, get, streak, update } from "@/lib/store";
 import { ColdCheck } from "./ColdCheck";
@@ -14,7 +14,7 @@ import { Button, Layer } from "./ui";
 
 /** Plays a list of steps: today's session, or one game from Train. */
 export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolean; onClose: () => void }) {
-  const [idx, setIdx] = useState(() => (daily ? Math.min(get().days[dayKey()]?.step ?? 0, steps.length) : 0));
+  const [idx, setIdx] = useState(() => (daily ? resumeIndex(steps, get().days[dayKey()]?.step ?? 0) : 0));
   const [round, setRound] = useState(0);
   const [between, setBetween] = useState(false);
   const [total, setTotal] = useState<Result>({ n: 0, c: 0 });
@@ -25,7 +25,7 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
   // Pin today's plan the moment it starts.
   useEffect(() => {
     startedAt.current = Date.now();
-    if (daily) update((s) => void ((s.days[sessionDay.current] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 }).plan ??= steps));
+    if (daily) update((s) => void ((s.days[sessionDay.current] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 }).plan ??= steps.map(({ game, count, name }) => ({ game, count, name }))));
   }, [daily, steps]);
 
   const finished = (r: Result) => {
@@ -40,7 +40,7 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
       const day = (s.days[sessionDay.current] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 });
       day.secs += secs;
       if (daily) {
-        day.step = idx + 1;
+        day.step = (steps[idx].position ?? idx) + 1;
         if (last) day.done = true;
       }
     });

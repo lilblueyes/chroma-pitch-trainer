@@ -57,12 +57,12 @@ export function Today({ onStart }: { onStart: (steps: Step[], daily: boolean) =>
             <div
               className={clsx(
                 "grid size-6 place-items-center rounded-full text-[12px] font-bold tabular-nums",
-                done || i < at ? "bg-accent text-white" : i === at ? "bg-fg text-bg" : "bg-line text-muted",
+                done || (step.position ?? i) < at ? "bg-accent text-white" : (step.position ?? i) === at ? "bg-fg text-bg" : "bg-line text-muted",
               )}
             >
-              {done || i < at ? <Check size={14} strokeWidth={3} /> : i + 1}
+              {done || (step.position ?? i) < at ? <Check size={14} strokeWidth={3} /> : (step.position ?? i) + 1}
             </div>
-            <div className={clsx("flex-1 text-[17px] font-medium", (done || i < at) && "text-muted")}>{step.name}</div>
+            <div className={clsx("flex-1 text-[17px] font-medium", (done || (step.position ?? i) < at) && "text-muted")}>{step.name}</div>
             <div className="text-[15px] text-muted tabular-nums">
               {step.game === "ladder" ? `${step.count} levels` : `${step.count}`}
             </div>
