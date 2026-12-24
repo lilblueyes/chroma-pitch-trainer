@@ -21,7 +21,7 @@ export function ColdCheck({
 }: {
   count: number;
   onDone: (r: Result) => void;
-  onComplete?: (r: Result) => void;
+  onComplete?: (r: Result) => boolean | void;
   onClose: () => void;
 }) {
   const ladder = useStore((s) => s.ladder);
@@ -116,11 +116,13 @@ export function ColdCheck({
         onClose={onClose}
         onFinish={(_acc, _rt, n, c, answers) => {
           let logged: ReturnType<typeof logCold> = { passes: 0 };
-          update((s) => {
+          const saved = update((s) => {
             logged = logCold(s.ladder, sessionDate, c, n);
           });
-          onComplete?.({ n, c });
+          if (!saved) return;
+          if (onComplete?.({ n, c }) === false) return false;
           setScore({ n, c, misses: answers.filter((a) => !a.right), ...logged });
+          return true;
         }}
       />
     );

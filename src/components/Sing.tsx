@@ -42,17 +42,18 @@ export function Sing({ count, onDone, onClose }: { count: number; onDone: (r: Re
   const judge = (right: boolean, sung: number | null) => {
     if (verdictRef.current) return;
     const target = targetRef.current;
-    verdictRef.current = { right, sung };
-    setVerdict({ right, sung });
-    tally.current.n++;
-    if (right) tally.current.c++;
-    update((s) => {
+    const saved = update((s) => {
       record(s, right, target, undefined, sessionDate);
       const st = (s.games.sing ??= { unlocked: 0, recent: [], n: 0, c: 0 });
       st.n++;
       if (right) st.c++;
       st.recent = [...st.recent, right ? 1 : 0].slice(-40);
     });
+    if (!saved) return;
+    verdictRef.current = { right, sung };
+    setVerdict({ right, sung });
+    tally.current.n++;
+    if (right) tally.current.c++;
     // Then hear the real thing, near where you sang.
     const octave = sung ? Math.round((sung - target) / 12) * 12 + target : 48 + target;
     void play([{ midi: Math.max(40, Math.min(76, octave)), dur: 1.4 }], sound);

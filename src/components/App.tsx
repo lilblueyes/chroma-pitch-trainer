@@ -8,7 +8,7 @@ import { checkIn, plan, type Step } from "@/lib/daily";
 import { useReloadOnDeploy } from "@/lib/freshness";
 import { registerServiceWorker } from "@/lib/push";
 import { syncReminder } from "@/lib/reminder";
-import { dayKey, get, useHydrated, useStore } from "@/lib/store";
+import { dayKey, dismissPersistenceFailure, get, useHydrated, usePersistenceFailure, useStore } from "@/lib/store";
 import { Progress } from "./Progress";
 import { Runner } from "./Runner";
 import { Settings } from "./Settings";
@@ -27,6 +27,7 @@ const TABS: { id: Tab; name: string; icon: typeof Sun }[] = [
 export function App() {
   const hydrated = useHydrated();
   const sound = useStore((s) => s.settings.sound);
+  const persistenceFailed = usePersistenceFailure();
   const [tab, setTab] = useState<Tab>("today");
   const [session, setSession] = useState<{ steps: Step[]; daily: boolean; id: number } | null>(null);
   const [settings, setSettings] = useState(false);
@@ -144,6 +145,12 @@ export function App() {
       {session && <Runner key={session.id} steps={session.steps} daily={session.daily} onClose={close} />}
       {settings && <Settings onClose={() => setSettings(false)} />}
       {tuner && <Tuner onClose={() => setTuner(false)} />}
+      {persistenceFailed && (
+        <div role="alert" className="fixed inset-x-4 bottom-[calc(76px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-[488px] items-center gap-3 rounded-[14px] bg-fg px-4 py-3 text-bg shadow-lg">
+          <p className="flex-1 text-[14px]">Chroma couldn&apos;t save your progress. Check this device&apos;s storage before continuing.</p>
+          <button type="button" className="text-[14px] font-semibold" onClick={dismissPersistenceFailure}>Dismiss</button>
+        </div>
+      )}
     </div>
   );
 }

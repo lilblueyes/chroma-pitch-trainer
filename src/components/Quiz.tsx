@@ -87,11 +87,8 @@ export function Quiz({
     if (!q || picked) return;
     const rt = at - onset.current;
     const right = id === q.answer;
-    setPicked(id);
-    tally.current.n++;
-    if (right) tally.current.c++;
     let unlocked: string | null = null;
-    update((s) => {
+    const saved = update((s) => {
       const named = gameId === "spotlight" ? (q.answer === "yes" ? q.pc : undefined) : q.pc;
       record(s, right, named, rt, sessionDate);
       const st = (s.games[gameId] ??= { unlocked: 0, recent: [], n: 0, c: 0 });
@@ -106,6 +103,13 @@ export function Quiz({
         unlocked = all[now].name || pcName(Number(all[now].id), s.settings.naming);
       }
     });
+    if (!saved) {
+      void sound$(q.tones);
+      return;
+    }
+    setPicked(id);
+    tally.current.n++;
+    if (right) tally.current.c++;
     if (unlocked) {
       setToast(`New · ${unlocked}`);
       window.setTimeout(() => setToast(null), 2400);
