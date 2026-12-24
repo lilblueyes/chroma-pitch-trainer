@@ -1,7 +1,7 @@
  import test from "node:test";
  import assert from "node:assert/strict";
 import { advance, coldDue, coldPasses, coldProgress, held, logCold, ORDER, LEVELS, COLD_STREAK } from "../src/lib/ladder.ts";
-import { plan } from "../src/lib/daily.ts";
+import { plan, resumeIndex } from "../src/lib/daily.ts";
 
 const ladder = (overrides = {}) => ({
   stage: 1,
@@ -100,5 +100,10 @@ test("a pinned memory check is removed when that date is no longer eligible", ()
       { game: "ladder", count: 10, name: "Perfect pitch" },
     ] } },
   };
-  assert.deepEqual(plan(state, "2026-12-24").map((step) => step.game), ["ladder"]);
+  const steps = plan(state, "2026-12-24");
+  assert.deepEqual(steps.map((step) => step.game), ["ladder"]);
+  assert.equal(steps[0].position, 1);
+  assert.equal(resumeIndex(steps, 0), 0);
+  assert.equal(resumeIndex(steps, 1), 0);
+  assert.equal(resumeIndex(steps, 2), 1);
 });
