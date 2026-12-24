@@ -45,6 +45,8 @@ export type Ladder = {
   spot?: number;
   /** Consecutive passes of the very last level, and when the third one landed. */
   finalPasses: number;
+  /** Progression state survives eviction of old attempts from the bounded log. */
+  awaitingMemory?: boolean;
   finalAt?: number;
   mastered?: number;
   log: LevelRun[];
@@ -121,15 +123,20 @@ export function get(): State {
   return state;
 }
 
-export function update(fn: (s: State) => void) {
+export function update(fn: (s: State) => void): boolean {
   load();
   const next = structuredClone(state);
   fn(next);
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+    } catch {
+      return false;
+    }
+  }
   state = next;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-  } catch {}
   for (const l of listeners) l();
+  return true;
 }
 
 export function reset() {
