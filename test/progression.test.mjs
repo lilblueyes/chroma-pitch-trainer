@@ -1,6 +1,6 @@
  import test from "node:test";
  import assert from "node:assert/strict";
-import { advance, coldPasses, held, logCold, ORDER, LEVELS, COLD_STREAK } from "../src/lib/ladder.ts";
+import { advance, coldDue, coldPasses, held, logCold, ORDER, LEVELS, COLD_STREAK } from "../src/lib/ladder.ts";
 
 const ladder = (overrides = {}) => ({
   stage: 1,
@@ -57,4 +57,11 @@ test("a day can replace its check without counting it twice", () => {
   logCold(state, "2026-01-01", 11, 12);
   assert.equal(state.cold.length, 1);
   assert.equal(coldPasses(state), 1);
+});
+
+test("an interrupted listening session makes the same-day check ineligible", () => {
+  const state = ladder({ log: [{ s: 1, l: 0, acc: 1, rt: 500, pass: true, at: 1 }] });
+  assert.equal(coldDue(state), true);
+  assert.equal(coldDue(state, { step: 0, done: false, secs: 0, n: 0, c: 0, heard: true }), false);
+  assert.equal(coldDue(state, { step: 0, done: false, secs: 0, n: 1, c: 1 }), false);
 });

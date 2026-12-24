@@ -53,7 +53,7 @@ export const COLD_WINDOW = 6000;
 /** Twelve, or enough to hear every pitch in training. */
 export const coldTrials = (stage: number) => Math.max(12, stage * 2);
 /** Only when there's something to remember and nothing has been heard today. */
-export const coldDue = (l: Ladder, today?: Day) => l.log.length > 0 && !today?.n;
+export const coldDue = (l: Ladder, today?: Day) => l.log.length > 0 && !today?.n && !today?.heard;
 
 /**
  * Logs the day's check and returns the streak it makes. When the ladder is

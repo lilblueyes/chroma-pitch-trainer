@@ -7,7 +7,7 @@ import { play, stopAll } from "@/lib/audio";
 import { trained } from "@/lib/ladder";
 import { pcName, pcOf, pick } from "@/lib/music";
 import { listen } from "@/lib/pitch";
-import { get, record, update, useStore } from "@/lib/store";
+import { get, markHeard, record, update, useStore } from "@/lib/store";
 import { Orb } from "./Orb";
 import type { Result } from "./Quiz";
 import { Button, SessionBar } from "./ui";
@@ -58,6 +58,7 @@ export function Sing({ count, onDone, onClose }: { count: number; onDone: (r: Re
 
   const start = async () => {
     try {
+      markHeard();
       stop.current = await listen((midi) => {
         setLive(midi);
         if (verdictRef.current || midi === null) {
