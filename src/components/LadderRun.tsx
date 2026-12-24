@@ -254,6 +254,7 @@ export function Trials({
   const [muted, setMuted] = useState(() => !soundOn());
   const raf = useRef(0);
   const score = useRef({ c: 0, rts: [] as number[], answers: [] as Answer[] });
+  const finished = useRef(false);
   const set = trained(stage);
   const hasOut = outOfBounds(stage).length > 0;
   const trial = trials[i];
@@ -294,6 +295,8 @@ export function Trials({
       return () => window.clearTimeout(t);
     }
     if (i >= trials.length) {
+      if (finished.current) return;
+      finished.current = true;
       const rts = score.current.rts;
       const avg = rts.length ? rts.reduce((a, b) => a + b, 0) / rts.length : 0;
       onFinish(score.current.c / trials.length, avg, trials.length, score.current.c, score.current.answers);

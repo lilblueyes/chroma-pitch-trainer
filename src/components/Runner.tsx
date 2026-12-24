@@ -19,6 +19,7 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
   const [between, setBetween] = useState(false);
   const [total, setTotal] = useState<Result>({ n: 0, c: 0 });
   const startedAt = useRef(0);
+  const finishedStep = useRef<string | null>(null);
 
   // Pin today's plan the moment it starts.
   useEffect(() => {
@@ -27,6 +28,9 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
   }, [daily, steps]);
 
   const finished = (r: Result) => {
+    const key = `${round}:${idx}`;
+    if (finishedStep.current === key) return;
+    finishedStep.current = key;
     setTotal((t) => ({ n: t.n + r.n, c: t.c + r.c }));
     const secs = Math.round((Date.now() - startedAt.current) / 1000);
     startedAt.current = Date.now();
@@ -50,6 +54,7 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
     <Layer onClose={onClose}>
       {idx >= steps.length ? (
         <Summary daily={daily} total={total} onClose={onClose} onAgain={daily ? undefined : () => {
+          finishedStep.current = null;
           setTotal({ n: 0, c: 0 });
           setIdx(0);
           setRound((r) => r + 1);
