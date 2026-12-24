@@ -63,6 +63,8 @@ export type Day = {
   secs: number;
   n: number;
   c: number;
+  /** A note was played, even if its question was interrupted before an answer. */
+  heard?: boolean;
 };
 
 export type State = {
@@ -202,6 +204,14 @@ export function record(s: State, correct: boolean, pc?: number, rt?: number) {
   if (correct) p.c++;
   p.recent = [...p.recent, correct ? 1 : 0].slice(-40);
   if (rt && correct) p.rt = p.rt ? p.rt * 0.85 + rt * 0.15 : rt;
+}
+
+/** Record listening activity immediately, so an interrupted drill cannot pass as a cold start. */
+export function markHeard() {
+  update((s) => {
+    const day = (s.days[dayKey()] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 });
+    day.heard = true;
+  });
 }
 
 export const accuracy = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);

@@ -24,7 +24,7 @@ import {
   windowMs,
 } from "@/lib/ladder";
 import { midiOf, pcName, shuffle } from "@/lib/music";
-import { get, record, update, useStore } from "@/lib/store";
+import { get, markHeard, record, update, useStore } from "@/lib/store";
 import { Orb } from "./Orb";
 import { type Mark, Pad } from "./Pad";
 import type { Result } from "./Quiz";
@@ -116,6 +116,7 @@ export function LadderRun({
                   type="button"
                   onClick={() => {
                     setHeard(true);
+                    markHeard();
                     stopAll();
                     void play(
                       shuffle(OCTAVES.slice()).map((o, k) => ({ midi: midiOf(pc, o), at: k * 0.9 })),
@@ -300,7 +301,8 @@ export function Trials({
     }
     onset.current = 0;
     let alive = true;
-    const tone = () =>
+    const tone = () => {
+      markHeard();
       void play([{ midi: trials[i].midi }], sound).then((t) => {
         if (!alive) return;
         onset.current = toPerf(t);
@@ -312,6 +314,7 @@ export function Trials({
         };
         tick();
       });
+    };
     let wash: ReturnType<typeof shepard> | null = null;
     if (mask) {
       if (bar.current) bar.current.style.transform = "scaleX(1)";

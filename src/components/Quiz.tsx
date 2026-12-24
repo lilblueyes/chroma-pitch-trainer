@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { play, preload, stopAll, toPerf } from "@/lib/audio";
 import { type Game, GAMES, label, padKeys, pool, type Question, UNLOCK_AFTER, UNLOCK_AT, weakest } from "@/lib/games";
 import { midiOf, pcName } from "@/lib/music";
-import { accuracy, get, record, update, useStore } from "@/lib/store";
+import { accuracy, get, markHeard, record, update, useStore } from "@/lib/store";
 import { Orb } from "./Orb";
 import { type Mark, Pad } from "./Pad";
 import { Button, SessionBar } from "./ui";
@@ -51,6 +51,7 @@ export function Quiz({
     async (tones: Question["tones"]) => {
       stopAll();
       setPlaying(true);
+      markHeard();
       const t = await play(tones, sound);
       onset.current = toPerf(t);
       const end = Math.max(...tones.map((n) => (n.at ?? 0) + (n.dur ?? 0.8)));
