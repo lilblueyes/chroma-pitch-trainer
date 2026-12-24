@@ -99,6 +99,8 @@ export function coldPasses(l: Ladder): number {
   return passes;
 }
 
+export const coldProgress = (l: Ladder) => Math.min(coldPasses(l), COLD_STREAK);
+
 /** The study's windows: 1,183 ms with one pitch, 2,028 ms with all twelve. */
 export function windowMs(stage: number, level: number): number {
   const base = 1183 + ((2028 - 1183) * (stage - 1)) / 11;
