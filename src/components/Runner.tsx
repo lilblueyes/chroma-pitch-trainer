@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { resumeIndex, type Step } from "@/lib/daily";
 import { syncReminder } from "@/lib/reminder";
-import { dayKey, get, streak, update } from "@/lib/store";
+import { completeDailyStep, dayKey, get, streak, update } from "@/lib/store";
 import { ColdCheck } from "./ColdCheck";
 import { LadderRun } from "./LadderRun";
 import { Quiz, type Result } from "./Quiz";
@@ -17,9 +17,13 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
   const [idx, setIdx] = useState(() => (daily ? resumeIndex(steps, get().days[dayKey()]?.step ?? 0) : 0));
   const [round, setRound] = useState(0);
   const [between, setBetween] = useState(false);
-  const [total, setTotal] = useState<Result>({ n: 0, c: 0 });
+  const [total, setTotal] = useState<Result>(() => {
+    const day = daily ? get().days[dayKey()] : undefined;
+    return { n: day?.sessionN ?? 0, c: day?.sessionC ?? 0 };
+  });
   const startedAt = useRef(0);
   const finishedStep = useRef<string | null>(null);
+  const committedStep = useRef<string | null>(null);
   const sessionDay = useRef(dayKey());
 
   // Pin today's plan the moment it starts.
@@ -28,22 +32,24 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
     if (daily) update((s) => void ((s.days[sessionDay.current] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 }).plan ??= steps.map(({ game, count, name }) => ({ game, count, name }))));
   }, [daily, steps]);
 
+  const persistStep = (r: Result) => {
+    const key = `${round}:${idx}`;
+    if (!daily || committedStep.current === key) return;
+    const secs = Math.round((Date.now() - startedAt.current) / 1000);
+    const last = idx + 1 >= steps.length;
+    if (update((s) => completeDailyStep(s, sessionDay.current, steps[idx].position ?? idx, last, r, secs))) {
+      committedStep.current = key;
+    }
+    startedAt.current = Date.now();
+  };
+
   const finished = (r: Result) => {
     const key = `${round}:${idx}`;
     if (finishedStep.current === key) return;
     finishedStep.current = key;
     setTotal((t) => ({ n: t.n + r.n, c: t.c + r.c }));
-    const secs = Math.round((Date.now() - startedAt.current) / 1000);
-    startedAt.current = Date.now();
     const last = idx + 1 >= steps.length;
-    update((s) => {
-      const day = (s.days[sessionDay.current] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 });
-      day.secs += secs;
-      if (daily) {
-        day.step = (steps[idx].position ?? idx) + 1;
-        if (last) day.done = true;
-      }
-    });
+    persistStep(r);
     if (daily && last) void syncReminder().catch(() => {});
     setIdx(idx + 1);
     setBetween(!last);
@@ -56,6 +62,7 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
       {idx >= steps.length ? (
         <Summary daily={daily} total={total} onClose={onClose} onAgain={daily ? undefined : () => {
           finishedStep.current = null;
+          committedStep.current = null;
           setTotal({ n: 0, c: 0 });
           setIdx(0);
           setRound((r) => r + 1);
@@ -78,9 +85,9 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
           </div>
         </div>
       ) : step.game === "ladder" ? (
-        <LadderRun key={`${idx}-${round}`} levels={daily ? step.count : Infinity} onDone={finished} onClose={onClose} />
+        <LadderRun key={`${idx}-${round}`} levels={daily ? step.count : Infinity} onDone={finished} onComplete={persistStep} onClose={onClose} />
       ) : step.game === "cold" ? (
-        <ColdCheck key={`${idx}-${round}`} count={step.count} onDone={finished} onClose={onClose} />
+        <ColdCheck key={`${idx}-${round}`} count={step.count} onDone={finished} onComplete={persistStep} onClose={onClose} />
       ) : step.game === "recall" ? (
         <Recall key={`${idx}-${round}`} count={step.count} onDone={finished} onClose={onClose} />
       ) : step.game === "sing" ? (

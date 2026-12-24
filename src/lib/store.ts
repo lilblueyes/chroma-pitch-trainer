@@ -67,6 +67,9 @@ export type Day = {
   c: number;
   /** A note was played, even if its question was interrupted before an answer. */
   heard?: boolean;
+  /** Tally of completed steps in the pinned daily session. */
+  sessionN?: number;
+  sessionC?: number;
 };
 
 export type State = {
@@ -219,6 +222,18 @@ export function markHeard() {
     const day = (s.days[dayKey()] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 });
     day.heard = true;
   });
+}
+
+/** Commit a completed daily step before its result screen can be dismissed. */
+export function completeDailyStep(s: State, key: string, position: number, last: boolean, result: { n: number; c: number }, secs: number): boolean {
+  const day = (s.days[key] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 });
+  if (day.step > position) return false;
+  day.step = position + 1;
+  day.done ||= last;
+  day.secs += secs;
+  day.sessionN = (day.sessionN ?? 0) + result.n;
+  day.sessionC = (day.sessionC ?? 0) + result.c;
+  return true;
 }
 
 export const accuracy = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);

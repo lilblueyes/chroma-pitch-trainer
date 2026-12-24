@@ -15,10 +15,12 @@ import { Button, SessionBar } from "./ui";
 export function ColdCheck({
   count,
   onDone,
+  onComplete,
   onClose,
 }: {
   count: number;
   onDone: (r: Result) => void;
+  onComplete?: (r: Result) => void;
   onClose: () => void;
 }) {
   const ladder = useStore((s) => s.ladder);
@@ -115,6 +117,7 @@ export function ColdCheck({
           update((s) => {
             logged = logCold(s.ladder, dayKey(), c, n);
           });
+          onComplete?.({ n, c });
           setScore({ n, c, misses: answers.filter((a) => !a.right), ...logged });
         }}
       />
