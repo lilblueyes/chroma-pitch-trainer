@@ -6,6 +6,7 @@ import { Volume2 } from "lucide-react";
 import { play, preload, shepard, soundOn, stopAll, toPerf, unlock } from "@/lib/audio";
 import {
   advance,
+  coldProgress,
   COLD_PASS,
   COLD_STREAK,
   deck,
@@ -60,6 +61,7 @@ export function LadderRun({
   }, [sound]);
 
   const recall = held(ladder);
+  const memoryProgress = coldProgress(ladder);
   const level = recall ? { ...LEVELS[LEVELS.length - 1], feedback: true } : LEVELS[ladder.level];
   const set = trained(ladder.stage);
   const sorted = [...set].sort((a, b) => a - b);
@@ -146,7 +148,7 @@ export function LadderRun({
             </Button>
             {recall && (
               <div className="pb-2 text-center text-[14px] text-muted">
-                The next note opens after {COLD_STREAK} memory checks in a row at {Math.round(COLD_PASS * 100)}%
+                Memory checks: {memoryProgress} of {COLD_STREAK}. Score at least {Math.round(COLD_PASS * 100)}% on each to open the next pitch.
               </div>
             )}
             {!recall && ladder.fails >= 5 && ladder.level > 0 && (
@@ -194,7 +196,7 @@ export function LadderRun({
             </div>
             {outcome.held && (
               <div className="max-w-[260px] text-[15px] text-muted">
-                The next note opens after {COLD_STREAK} memory checks in a row at {Math.round(COLD_PASS * 100)}%
+                Memory checks: {coldProgress(get().ladder)} of {COLD_STREAK}. Score at least {Math.round(COLD_PASS * 100)}% on each to open the next pitch.
               </div>
             )}
           </div>

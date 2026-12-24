@@ -1,6 +1,6 @@
  import test from "node:test";
  import assert from "node:assert/strict";
-import { advance, coldDue, coldPasses, held, logCold, ORDER, LEVELS, COLD_STREAK } from "../src/lib/ladder.ts";
+import { advance, coldDue, coldPasses, coldProgress, held, logCold, ORDER, LEVELS, COLD_STREAK } from "../src/lib/ladder.ts";
 import { plan } from "../src/lib/daily.ts";
 
 const ladder = (overrides = {}) => ({
@@ -51,6 +51,13 @@ test("the memory hold survives pruning its attempt history", () => {
   assert.equal(held(state), true);
   assert.equal(logCold(state, "2026-01-01", 10, 12).passes, 1);
   assert.equal(logCold(state, "2026-01-02", 10, 12).opened, ORDER[1]);
+});
+
+test("the ladder memory message progress reflects consecutive qualifying checks", () => {
+  const state = ladder({ cold: [{ day: "2026-01-01", s: 1, c: 10, n: 12 }] });
+  assert.equal(coldProgress(state), 1);
+  logCold(state, "2026-01-02", 10, 12);
+  assert.equal(coldProgress(state), COLD_STREAK);
 });
 
 test("a failed memory check resets the consecutive pass count", () => {
