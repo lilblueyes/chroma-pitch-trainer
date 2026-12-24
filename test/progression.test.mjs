@@ -91,3 +91,14 @@ test("a new date gets a fresh plan instead of yesterday's pinned steps", () => {
   assert.equal(plan(state, "2026-12-23")[0].game, "ladder");
   assert.equal(plan(state, "2026-12-24")[0].game, "cold");
 });
+
+test("a pinned memory check is removed when that date is no longer eligible", () => {
+  const state = {
+    ladder: ladder({ log: [{ s: 1, l: 0, acc: 1, rt: 500, pass: true, at: 1 }] }),
+    days: { "2026-12-24": { step: 0, done: false, secs: 0, n: 0, c: 0, heard: true, plan: [
+      { game: "cold", count: 12, name: "From memory" },
+      { game: "ladder", count: 10, name: "Perfect pitch" },
+    ] } },
+  };
+  assert.deepEqual(plan(state, "2026-12-24").map((step) => step.game), ["ladder"]);
+});
