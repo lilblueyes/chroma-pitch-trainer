@@ -6,6 +6,7 @@ import { play, preload, stopAll, toPerf } from "@/lib/audio";
 import { type Game, GAMES, label, padKeys, pool, type Question, UNLOCK_AFTER, UNLOCK_AT, weakest } from "@/lib/games";
 import { midiOf, pcName } from "@/lib/music";
 import { accuracy, get, markHeard, record, update, useStore } from "@/lib/store";
+import { useSessionDate } from "@/lib/session-date";
 import { Orb } from "./Orb";
 import { type Mark, Pad } from "./Pad";
 import { Button, SessionBar } from "./ui";
@@ -27,6 +28,7 @@ export function Quiz({
   onClose: () => void;
 }) {
   const game: Game = GAMES[gameId];
+  const sessionDate = useSessionDate();
   const naming = useStore((s) => s.settings.naming);
   const sound = useStore((s) => game.sound ?? s.settings.sound);
   const [i, setI] = useState(0);
@@ -51,13 +53,13 @@ export function Quiz({
     async (tones: Question["tones"]) => {
       stopAll();
       setPlaying(true);
-      markHeard();
+      markHeard(sessionDate);
       const t = await play(tones, sound);
       onset.current = toPerf(t);
       const end = Math.max(...tones.map((n) => (n.at ?? 0) + (n.dur ?? 0.8)));
       window.setTimeout(() => setPlaying(false), end * 1000 + 40);
     },
-    [sound],
+    [sound, sessionDate],
   );
 
   const ask = useCallback(
@@ -91,7 +93,7 @@ export function Quiz({
     let unlocked: string | null = null;
     update((s) => {
       const named = gameId === "spotlight" ? (q.answer === "yes" ? q.pc : undefined) : q.pc;
-      record(s, right, named, rt);
+      record(s, right, named, rt, sessionDate);
       const st = (s.games[gameId] ??= { unlocked: 0, recent: [], n: 0, c: 0 });
       st.n++;
       if (right) st.c++;

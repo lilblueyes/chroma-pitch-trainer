@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { play, preload, stopAll } from "@/lib/audio";
 import { COLD_PASS, COLD_STREAK, COLD_WINDOW, logCold } from "@/lib/ladder";
 import { pcName } from "@/lib/music";
-import { dayKey, update, useStore } from "@/lib/store";
+import { update, useStore } from "@/lib/store";
+import { useSessionDate } from "@/lib/session-date";
 import { type Answer, Trials } from "./LadderRun";
 import type { Result } from "./Quiz";
 import { Button, SessionBar } from "./ui";
@@ -24,6 +25,7 @@ export function ColdCheck({
   onClose: () => void;
 }) {
   const ladder = useStore((s) => s.ladder);
+  const sessionDate = useSessionDate();
   const sound = useStore((s) => s.settings.sound);
   const naming = useStore((s) => s.settings.naming);
   const [running, setRunning] = useState(false);
@@ -115,7 +117,7 @@ export function ColdCheck({
         onFinish={(_acc, _rt, n, c, answers) => {
           let logged: ReturnType<typeof logCold> = { passes: 0 };
           update((s) => {
-            logged = logCold(s.ladder, dayKey(), c, n);
+            logged = logCold(s.ladder, sessionDate, c, n);
           });
           onComplete?.({ n, c });
           setScore({ n, c, misses: answers.filter((a) => !a.right), ...logged });
