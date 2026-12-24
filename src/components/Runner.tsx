@@ -35,22 +35,24 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
 
   const persistStep = (r: Result) => {
     const key = `${round}:${idx}`;
-    if (!daily || committedStep.current === key) return;
+    if (!daily || committedStep.current === key) return true;
     const secs = Math.round((Date.now() - startedAt.current) / 1000);
     const last = idx + 1 >= steps.length;
-    if (update((s) => completeDailyStep(s, sessionDay, steps[idx].position ?? idx, last, r, secs))) {
+    const saved = update((s) => completeDailyStep(s, sessionDay, steps[idx].position ?? idx, last, r, secs));
+    if (saved) {
       committedStep.current = key;
     }
     startedAt.current = Date.now();
+    return saved;
   };
 
   const finished = (r: Result) => {
     const key = `${round}:${idx}`;
     if (finishedStep.current === key) return;
+    if (!persistStep(r)) return;
     finishedStep.current = key;
     setTotal((t) => ({ n: t.n + r.n, c: t.c + r.c }));
     const last = idx + 1 >= steps.length;
-    persistStep(r);
     if (daily && last) void syncReminder().catch(() => {});
     setIdx(idx + 1);
     setBetween(!last);

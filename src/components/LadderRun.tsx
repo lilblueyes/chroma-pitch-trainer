@@ -80,17 +80,19 @@ export function LadderRun({
   };
 
   const finish = (acc: number, rt: number, n: number, c: number) => {
-    totals.current.n += n;
-    totals.current.c += c;
     let res: ReturnType<typeof advance> = { pass: false };
-    update((s) => {
+    const saved = update((s) => {
       res = advance(s.ladder, acc, rt);
     });
+    if (!saved) return false;
+    totals.current.n += n;
+    totals.current.c += c;
     setOutcome({ acc, rt, ...res });
     setAttempts((a) => a + 1);
     setHeard(false);
     if (attempts + 1 >= levels) onComplete?.({ ...totals.current });
     setPhase("result");
+    return true;
   };
 
   const done = attempts >= levels;
@@ -248,7 +250,7 @@ export function Trials({
   mask?: boolean;
   sound: Parameters<typeof play>[1];
   onClose: () => void;
-  onFinish: (acc: number, rt: number, n: number, c: number, answers: Answer[]) => void;
+  onFinish: (acc: number, rt: number, n: number, c: number, answers: Answer[]) => boolean | void;
 }) {
   const naming = useStore((s) => s.settings.naming);
   const sessionDate = useSessionDate();
@@ -260,6 +262,8 @@ export function Trials({
   const [startedAt, setStartedAt] = useState(0);
   // Never run a level in silence: answering blind still scores.
   const [muted, setMuted] = useState(() => !soundOn());
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [finishAttempt, setFinishAttempt] = useState(0);
   const raf = useRef(0);
   const score = useRef({ c: 0, rts: [] as number[], answers: [] as Answer[] });
   const finished = useRef(false);
@@ -272,15 +276,19 @@ export function Trials({
     (choice: number | "other" | "late") => {
       if (!trial || picked !== null || !onset.current) return;
       const rt = performance.now() - onset.current;
-      cancelAnimationFrame(raf.current);
       const right = choice !== "late" && rt <= limit && (trial.outside ? choice === "other" : choice === trial.pc);
+      if (!update((s) => record(s, right, trial.outside ? undefined : trial.pc, rt, sessionDate))) {
+        onset.current = performance.now();
+        setStartedAt(onset.current);
+        return;
+      }
+      cancelAnimationFrame(raf.current);
       if (right) {
         score.current.c++;
         score.current.rts.push(rt);
       }
       score.current.answers.push({ trial, choice, right });
       setPicked(choice);
-      update((s) => record(s, right, trial.outside ? undefined : trial.pc, rt, sessionDate));
       if (!right && feedback) {
         stopAll();
         void play([{ midi: trial.midi }], sound);
@@ -304,10 +312,14 @@ export function Trials({
     }
     if (i >= trials.length) {
       if (finished.current) return;
-      finished.current = true;
       const rts = score.current.rts;
       const avg = rts.length ? rts.reduce((a, b) => a + b, 0) / rts.length : 0;
-      onFinish(score.current.c / trials.length, avg, trials.length, score.current.c, score.current.answers);
+      const saved = onFinish(score.current.c / trials.length, avg, trials.length, score.current.c, score.current.answers);
+      if (saved === false) {
+        setSaveFailed(true);
+        return;
+      }
+      finished.current = true;
       return;
     }
     onset.current = 0;
@@ -339,7 +351,7 @@ export function Trials({
     };
     // Runs per trial; everything else it reads is fixed for the level.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [i, muted]);
+  }, [i, muted, finishAttempt, saveFailed]);
 
   // Too slow counts as wrong.
   const late = useEffectEvent(() => resolve("late"));
@@ -358,6 +370,18 @@ export function Trials({
     if (!right && typeof picked === "number") marks[picked] = "wrong";
   }
   const otherMark = trial && picked !== null && feedback ? (trial.outside ? (right ? "right" : "answer") : picked === "other" ? "wrong" : null) : null;
+
+  if (saveFailed) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <SessionBar onClose={onClose} progress={1} />
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+          <p className="max-w-[280px] text-[17px] text-muted">This result could not be saved. Check device storage, then try saving again.</p>
+          <Button onClick={() => { setSaveFailed(false); setFinishAttempt((attempt) => attempt + 1); }}>Retry save</Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

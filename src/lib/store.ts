@@ -95,6 +95,7 @@ const fresh = (): State => ({
 
 let state: State = fresh();
 let loaded = false;
+let persistenceFailed = false;
 const listeners = new Set<() => void>();
 
 function load() {
@@ -134,12 +135,25 @@ export function update(fn: (s: State) => void): boolean {
     try {
       localStorage.setItem(KEY, JSON.stringify(next));
     } catch {
+      persistenceFailed = true;
+      for (const l of listeners) l();
       return false;
     }
   }
+  persistenceFailed = false;
   state = next;
   for (const l of listeners) l();
   return true;
+}
+
+export const usePersistenceFailure = () =>
+  useSyncExternalStore(subscribe, () => persistenceFailed, () => false);
+
+export const hasPersistenceFailure = () => persistenceFailed;
+
+export function dismissPersistenceFailure() {
+  persistenceFailed = false;
+  for (const l of listeners) l();
 }
 
 export function reset() {

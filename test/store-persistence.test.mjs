@@ -12,4 +12,5 @@ test("a failed localStorage write leaves the visible state unchanged", async () 
   const saved = store.update((state) => { state.settings.naming = before === "sharp" ? "flat" : "sharp"; });
   assert.equal(saved, false);
   assert.equal(store.get().settings.naming, before);
+  assert.equal(store.hasPersistenceFailure(), true);
 });
