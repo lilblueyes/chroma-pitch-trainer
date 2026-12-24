@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { resumeIndex, type Step } from "@/lib/daily";
 import { syncReminder } from "@/lib/reminder";
 import { completeDailyStep, dayKey, get, streak, update } from "@/lib/store";
+import { SessionDateProvider } from "@/lib/session-date";
 import { ColdCheck } from "./ColdCheck";
 import { LadderRun } from "./LadderRun";
 import { Quiz, type Result } from "./Quiz";
@@ -24,20 +25,20 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
   const startedAt = useRef(0);
   const finishedStep = useRef<string | null>(null);
   const committedStep = useRef<string | null>(null);
-  const sessionDay = useRef(dayKey());
+  const [sessionDay] = useState(dayKey);
 
   // Pin today's plan the moment it starts.
   useEffect(() => {
     startedAt.current = Date.now();
-    if (daily) update((s) => void ((s.days[sessionDay.current] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 }).plan ??= steps.map(({ game, count, name }) => ({ game, count, name }))));
-  }, [daily, steps]);
+    if (daily) update((s) => void ((s.days[sessionDay] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 }).plan ??= steps.map(({ game, count, name }) => ({ game, count, name }))));
+  }, [daily, sessionDay, steps]);
 
   const persistStep = (r: Result) => {
     const key = `${round}:${idx}`;
     if (!daily || committedStep.current === key) return;
     const secs = Math.round((Date.now() - startedAt.current) / 1000);
     const last = idx + 1 >= steps.length;
-    if (update((s) => completeDailyStep(s, sessionDay.current, steps[idx].position ?? idx, last, r, secs))) {
+    if (update((s) => completeDailyStep(s, sessionDay, steps[idx].position ?? idx, last, r, secs))) {
       committedStep.current = key;
     }
     startedAt.current = Date.now();
@@ -58,6 +59,7 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
   const step = steps[idx];
 
   return (
+    <SessionDateProvider date={sessionDay}>
     <Layer onClose={onClose}>
       {idx >= steps.length ? (
         <Summary daily={daily} total={total} onClose={onClose} onAgain={daily ? undefined : () => {
@@ -96,6 +98,7 @@ export function Runner({ steps, daily, onClose }: { steps: Step[]; daily: boolea
         <Quiz key={`${idx}-${round}`} gameId={step.game} count={step.count} onDone={finished} onClose={onClose} />
       )}
     </Layer>
+    </SessionDateProvider>
   );
 }
 

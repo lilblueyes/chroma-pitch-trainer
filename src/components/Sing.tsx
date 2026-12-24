@@ -8,6 +8,7 @@ import { trained } from "@/lib/ladder";
 import { pcName, pcOf, pick } from "@/lib/music";
 import { listen } from "@/lib/pitch";
 import { get, markHeard, record, update, useStore } from "@/lib/store";
+import { useSessionDate } from "@/lib/session-date";
 import { Orb } from "./Orb";
 import type { Result } from "./Quiz";
 import { Button, SessionBar } from "./ui";
@@ -19,6 +20,7 @@ const GIVE_UP_MS = 7000;
 /** Producing a pitch from its name: the other half of absolute pitch. */
 export function Sing({ count, onDone, onClose }: { count: number; onDone: (r: Result) => void; onClose: () => void }) {
   const naming = useStore((s) => s.settings.naming);
+  const sessionDate = useSessionDate();
   const sound = useStore((s) => s.settings.sound);
   const [on, setOn] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +47,7 @@ export function Sing({ count, onDone, onClose }: { count: number; onDone: (r: Re
     tally.current.n++;
     if (right) tally.current.c++;
     update((s) => {
-      record(s, right, target);
+      record(s, right, target, undefined, sessionDate);
       const st = (s.games.sing ??= { unlocked: 0, recent: [], n: 0, c: 0 });
       st.n++;
       if (right) st.c++;
@@ -58,7 +60,7 @@ export function Sing({ count, onDone, onClose }: { count: number; onDone: (r: Re
 
   const start = async () => {
     try {
-      markHeard();
+      markHeard(sessionDate);
       stop.current = await listen((midi) => {
         setLive(midi);
         if (verdictRef.current || midi === null) {

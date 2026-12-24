@@ -204,8 +204,8 @@ export function bestStreak(days: Record<string, Day>): number {
 }
 
 /** Logs one answer: per-pitch stats plus the day's tally. */
-export function record(s: State, correct: boolean, pc?: number, rt?: number) {
-  const day = (s.days[dayKey()] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 });
+export function record(s: State, correct: boolean, pc?: number, rt?: number, date = dayKey()) {
+  const day = (s.days[date] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 });
   day.n++;
   if (correct) day.c++;
   if (pc === undefined) return;
@@ -217,9 +217,9 @@ export function record(s: State, correct: boolean, pc?: number, rt?: number) {
 }
 
 /** Record listening activity immediately, so an interrupted drill cannot pass as a cold start. */
-export function markHeard() {
+export function markHeard(date = dayKey()) {
   update((s) => {
-    const day = (s.days[dayKey()] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 });
+    const day = (s.days[date] ??= { step: 0, done: false, secs: 0, n: 0, c: 0 });
     day.heard = true;
   });
 }

@@ -26,6 +26,7 @@ import {
 } from "@/lib/ladder";
 import { midiOf, pcName, shuffle } from "@/lib/music";
 import { get, markHeard, record, update, useStore } from "@/lib/store";
+import { useSessionDate } from "@/lib/session-date";
 import { Orb } from "./Orb";
 import { type Mark, Pad } from "./Pad";
 import type { Result } from "./Quiz";
@@ -49,6 +50,7 @@ export function LadderRun({
   onClose: () => void;
 }) {
   const ladder = useStore((s) => s.ladder);
+  const sessionDate = useSessionDate();
   const naming = useStore((s) => s.settings.naming);
   const sound = useStore((s) => s.settings.sound);
   const [phase, setPhase] = useState<Phase>("brief");
@@ -121,7 +123,7 @@ export function LadderRun({
                   type="button"
                   onClick={() => {
                     setHeard(true);
-                    markHeard();
+                    markHeard(sessionDate);
                     stopAll();
                     void play(
                       shuffle(OCTAVES.slice()).map((o, k) => ({ midi: midiOf(pc, o), at: k * 0.9 })),
@@ -249,6 +251,7 @@ export function Trials({
   onFinish: (acc: number, rt: number, n: number, c: number, answers: Answer[]) => void;
 }) {
   const naming = useStore((s) => s.settings.naming);
+  const sessionDate = useSessionDate();
   const [trials] = useState<Trial[]>(() => deck(stage, count));
   const [i, setI] = useState(-1);
   const [picked, setPicked] = useState<number | "other" | "late" | null>(null);
@@ -277,7 +280,7 @@ export function Trials({
       }
       score.current.answers.push({ trial, choice, right });
       setPicked(choice);
-      update((s) => record(s, right, trial.outside ? undefined : trial.pc, rt));
+      update((s) => record(s, right, trial.outside ? undefined : trial.pc, rt, sessionDate));
       if (!right && feedback) {
         stopAll();
         void play([{ midi: trial.midi }], sound);
@@ -289,7 +292,7 @@ export function Trials({
         setI((x) => x + 1);
       }, wait);
     },
-    [trial, picked, limit, feedback, sound],
+    [trial, picked, limit, feedback, sound, sessionDate],
   );
 
   // Starts each trial: play, then run the clock from the tone's onset.
@@ -310,7 +313,7 @@ export function Trials({
     onset.current = 0;
     let alive = true;
     const tone = () => {
-      markHeard();
+      markHeard(sessionDate);
       void play([{ midi: trials[i].midi }], sound).then((t) => {
         if (!alive) return;
         onset.current = toPerf(t);
