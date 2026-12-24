@@ -1,6 +1,7 @@
  import test from "node:test";
  import assert from "node:assert/strict";
 import { advance, coldDue, coldPasses, held, logCold, ORDER, LEVELS, COLD_STREAK } from "../src/lib/ladder.ts";
+import { plan } from "../src/lib/daily.ts";
 
 const ladder = (overrides = {}) => ({
   stage: 1,
@@ -64,4 +65,13 @@ test("an interrupted listening session makes the same-day check ineligible", () 
   assert.equal(coldDue(state), true);
   assert.equal(coldDue(state, { step: 0, done: false, secs: 0, n: 0, c: 0, heard: true }), false);
   assert.equal(coldDue(state, { step: 0, done: false, secs: 0, n: 1, c: 1 }), false);
+});
+
+test("a new date gets a fresh plan instead of yesterday's pinned steps", () => {
+  const state = {
+    ladder: ladder({ log: [{ s: 1, l: 0, acc: 1, rt: 500, pass: true, at: 1 }] }),
+    days: { "2026-12-23": { step: 1, done: false, secs: 10, n: 1, c: 1, plan: [{ game: "ladder", count: 10, name: "Perfect pitch" }] } },
+  };
+  assert.equal(plan(state, "2026-12-23")[0].game, "ladder");
+  assert.equal(plan(state, "2026-12-24")[0].game, "cold");
 });
