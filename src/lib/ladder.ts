@@ -72,6 +72,7 @@ function openNext(l: Ladder): number {
   l.stage++;
   l.level = 0;
   l.fails = 0;
+  l.awaitingMemory = false;
   return ORDER[l.stage - 1];
 }
 
@@ -80,8 +81,8 @@ function openNext(l: Ladder): number {
  * then only trains comparing each note with the last, so practice switches to
  * recall: feedback on, and the ear cleared before every note.
  */
-export const held = (l: Pick<Ladder, "stage" | "log">) =>
-  l.stage < 12 && l.log.some((r) => r.s === l.stage && r.l === LEVELS.length - 1 && r.pass);
+export const held = (l: Pick<Ladder, "stage" | "log"> & Partial<Pick<Ladder, "awaitingMemory">>) =>
+  l.stage < 12 && (l.awaitingMemory ?? l.log.some((r) => r.s === l.stage && r.l === LEVELS.length - 1 && r.pass));
 
 /** Recall practice: a short falling wash before each note, then this long to answer. */
 export const MASK_SECS = 2;
@@ -149,6 +150,7 @@ export function advance(
 ): { pass: boolean; newPitch?: number; jumped?: boolean; held?: boolean } {
   // Recall practice is logged against the last level and moves nothing: the memory check opens the next pitch.
   if (held(l)) {
+    l.awaitingMemory = true;
     const pass = acc >= LEVELS[LEVELS.length - 1].pass;
     l.log = [...l.log, { s: l.stage, l: LEVELS.length - 1, acc, rt, pass, at: Date.now() }].slice(-600);
     l.sinceSpot++;
@@ -179,7 +181,10 @@ export function advance(
   }
   l.fails = 0;
   if (l.level === LEVELS.length - 1) {
-    if (coldPasses(l) < COLD_STREAK) return { pass, held: true };
+    if (coldPasses(l) < COLD_STREAK) {
+      l.awaitingMemory = true;
+      return { pass, held: true };
+    }
     return { pass, newPitch: openNext(l) };
   }
   if (acc >= 0.9 && l.level < JUMP_TO) {

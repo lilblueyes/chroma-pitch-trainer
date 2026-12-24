@@ -44,6 +44,15 @@ test("a pitch stays locked until the final level and two qualifying memory check
   assert.equal(state.level, 0);
 });
 
+test("the memory hold survives pruning its attempt history", () => {
+  const state = ladder({ level: LEVELS.length - 1 });
+  advance(state, 0.9, 500);
+  state.log = [];
+  assert.equal(held(state), true);
+  assert.equal(logCold(state, "2026-01-01", 10, 12).passes, 1);
+  assert.equal(logCold(state, "2026-01-02", 10, 12).opened, ORDER[1]);
+});
+
 test("a failed memory check resets the consecutive pass count", () => {
   const state = ladder({ cold: [{ day: "2026-01-01", s: 1, c: 10, n: 12 }] });
   logCold(state, "2026-01-02", 9, 12);
